@@ -25,26 +25,15 @@
     '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>' +
     '</svg>';
 
-  // ========== 数据加载 ==========
-  async function loadLinks() {
-    // 优先使用内嵌数据（避免 file:// 下 fetch 受限）
-    if (window.__NAV_LINKS__ && window.__NAV_LINKS__.length) {
-      allLinks = window.__NAV_LINKS__;
-      render(allLinks);
+  // ========== 数据加载：只认 index.html 里的内嵌数据 ==========
+  function loadLinks() {
+    if (!window.__NAV_LINKS__ || !window.__NAV_LINKS__.length) {
+      container.innerHTML =
+        '<div class="empty-state">' + ICON_NO_DATA + '没有读到数据，请检查 index.html 里的 window.__NAV_LINKS__</div>';
       return;
     }
-
-    // 线上部署时从 JSON 文件加载
-    try {
-      const res = await fetch('data/links.json');
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      allLinks = await res.json();
-      render(allLinks);
-    } catch (err) {
-      container.innerHTML =
-        '<div class="empty-state">' + ICON_NO_DATA + '加载数据失败，请确认 data/links.json 存在</div>';
-      console.error('加载 links.json 失败:', err);
-    }
+    allLinks = window.__NAV_LINKS__;
+    render(allLinks);
   }
 
   // ========== 渲染 ==========
