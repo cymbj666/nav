@@ -12,17 +12,25 @@
   <!-- 主样式 -->
   <link rel="stylesheet" href="css/style.css">
 
-  <!-- Favicon 占位 -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+  <!-- Favicon：Lucide compass -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d8f7f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z'/%3E%3C/svg%3E">
 </head>
 <body>
   <!-- 深色模式切换 -->
-  <button class="theme-toggle" id="themeToggle" aria-label="切换深色模式" title="切换深色/亮色模式">🌙</button>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换深色模式" title="切换深色/亮色模式">
+    <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+      <path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+    </svg>
+    <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+    </svg>
+  </button>
 
   <!-- 顶部区域 -->
   <header class="header">
-    <h1 class="title">🧭 我的导航</h1>
-    <p class="subtitle">随手打开，常用工具和收藏都在这里</p>
+    <h1 class="title">我的导航</h1>
 
     <!-- 搜索框 -->
     <div class="search-wrapper">
@@ -47,17 +55,18 @@
     <div class="loading">加载中…</div>
   </main>
 
-  <!-- 底部 -->
-  <footer class="footer">
-    <p>Made with ❤️ · 数据存于 <code>data/links.json</code></p>
-  </footer>
+  <!-- 底部：不放装饰性文案 -->
 
   <!-- Markdown 弹窗 -->
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal-box">
       <div class="modal-header">
         <span class="modal-title" id="modalTitle">教程</span>
-        <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+        <button class="modal-close" id="modalClose" aria-label="关闭">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
       </div>
       <div class="modal-body" id="modalBody"></div>
     </div>

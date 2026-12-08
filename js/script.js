@@ -4,7 +4,6 @@
   const container = document.getElementById('cardsContainer');
   const searchInput = document.getElementById('searchInput');
 
-  // Modal elements
   const modalOverlay = document.getElementById('modalOverlay');
   const modalTitle = document.getElementById('modalTitle');
   const modalBody = document.getElementById('modalBody');
@@ -13,7 +12,20 @@
   /** @type {Array<{name:string, url:string, category:string, description:string, tags:string[], icon:string, extraButton?:{label:string,url?:string,content?:string}}>} */
   let allLinks = [];
 
-  // ========== Data Loading ==========
+  // 分类名和按钮文案里的 emoji 只在数据里保留（便于搜索），渲染时去掉
+  const LEADING_DECORATION = /^[^\p{L}\p{N}]+/u;
+
+  const ICON_NO_RESULT =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/>' +
+    '</svg>';
+
+  const ICON_NO_DATA =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>' +
+    '</svg>';
+
+  // ========== 数据加载 ==========
   async function loadLinks() {
     // 优先使用内嵌数据（避免 file:// 下 fetch 受限）
     if (window.__NAV_LINKS__ && window.__NAV_LINKS__.length) {
@@ -29,63 +41,53 @@
       allLinks = await res.json();
       render(allLinks);
     } catch (err) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <span class="emoji">📁</span>
-          加载数据失败，请确认 <code>data/links.json</code> 存在
-        </div>`;
+      container.innerHTML =
+        '<div class="empty-state">' + ICON_NO_DATA + '加载数据失败，请确认 data/links.json 存在</div>';
       console.error('加载 links.json 失败:', err);
     }
   }
 
-  // ========== Rendering ==========
+  // ========== 渲染 ==========
   function render(links) {
     if (links.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <span class="emoji">🔍</span>
-          没有匹配的结果，试试别的关键词
-        </div>`;
+      container.innerHTML =
+        '<div class="empty-state">' + ICON_NO_RESULT + '没有匹配的结果</div>';
       return;
     }
 
-    // Group by category, preserving order of first appearance
+    // 按分类分组，顺序取首次出现的位置
     const groups = new Map();
     for (const link of links) {
-      if (!groups.has(link.category)) {
-        groups.set(link.category, []);
+      const category = stripDecoration(link.category);
+      if (!groups.has(category)) {
+        groups.set(category, []);
       }
-      groups.get(link.category).push(link);
+      groups.get(category).push(link);
     }
 
     let html = '';
     for (const [category, groupLinks] of groups) {
-      html += '<section class="category-section">';
+      html += '<section class="category">';
       html += `<h2 class="category-title">${escapeHtml(category)}</h2>`;
       html += '<div class="card-grid">';
 
       for (const link of groupLinks) {
         const idx = allLinks.indexOf(link);
-        const icon = link.icon
-          ? `<img class="card-icon-img" src="${escapeHtml(link.icon)}" alt="" width="24" height="24">`
-          : '<span class="card-icon">🔗</span>';
 
-        const tagsHtml = link.tags && link.tags.length
-          ? '<div class="card-tags">' +
-            link.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('') +
-            '</div>'
+        const metaHtml = link.tags && link.tags.length
+          ? `<span class="card-meta">${link.tags.map(escapeHtml).join(' · ')}</span>`
           : '';
 
-        const extraBtnHtml = link.extraButton
-          ? `<span class="card-extra-btn" data-link-index="${idx}">${escapeHtml(link.extraButton.label)}</span>`
+        const extraHtml = link.extraButton
+          ? `<span class="card-extra" data-link-index="${idx}">${escapeHtml(stripDecoration(link.extraButton.label))}</span>`
           : '';
 
         html += `
-          <a href="${escapeHtml(link.url)}" class="card" target="_blank" rel="noopener noreferrer" title="${escapeHtml(link.name)}" data-link-index="${idx}">
-            <span class="card-name">${icon} ${escapeHtml(link.name)}</span>
+          <a href="${escapeHtml(link.url)}" class="card" target="_blank" rel="noopener noreferrer" data-link-index="${idx}">
+            <span class="card-name">${escapeHtml(link.name)}</span>
             <span class="card-desc">${escapeHtml(link.description)}</span>
-            ${tagsHtml}
-            ${extraBtnHtml}
+            ${metaHtml}
+            ${extraHtml}
           </a>`;
       }
 
@@ -95,35 +97,27 @@
     container.innerHTML = html;
   }
 
-  // ========== Search ==========
+  // ========== 搜索 ==========
   function filterLinks(query) {
     const q = query.trim().toLowerCase();
     if (!q) return allLinks;
 
     return allLinks.filter(link => {
-      // Match name, description, and tags
       if (link.name.toLowerCase().includes(q)) return true;
       if (link.description.toLowerCase().includes(q)) return true;
-      if (link.tags && link.tags.some(t => t.toLowerCase().includes(q))) return true;
-      return false;
+      return Boolean(link.tags && link.tags.some(t => t.toLowerCase().includes(q)));
     });
   }
 
-  function onSearchInput() {
-    const query = searchInput.value;
-    render(filterLinks(query));
-  }
-
-  // Debounce for smoother typing
   let debounceTimer;
   function debouncedSearch() {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(onSearchInput, 120);
+    debounceTimer = setTimeout(() => render(filterLinks(searchInput.value)), 120);
   }
 
-  // ========== Keyboard Shortcuts ==========
+  // ========== 快捷键 ==========
   function onKeyDown(e) {
-    // Escape: close modal first, then clear search
+    // Esc：先关弹窗，再清空搜索
     if (e.key === 'Escape') {
       if (modalOverlay && modalOverlay.classList.contains('active')) {
         closeModal();
@@ -136,7 +130,6 @@
       }
       return;
     }
-    // ⌘K / Ctrl+K → focus search
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
       e.preventDefault();
       searchInput.focus();
@@ -144,14 +137,17 @@
     }
   }
 
-  // ========== Helpers ==========
+  // ========== 工具函数 ==========
+  function stripDecoration(str) {
+    return String(str).replace(LEADING_DECORATION, '').trim();
+  }
+
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
   }
 
-  // ========== OS-aware shortcut hint ==========
   function updateShortcutHint() {
     const hint = document.getElementById('searchHint');
     if (!hint) return;
@@ -159,7 +155,7 @@
     hint.textContent = isMac ? '⌘K' : 'Ctrl+K';
   }
 
-  // ========== Theme Toggle ==========
+  // ========== 明暗模式 ==========
   const themeToggle = document.getElementById('themeToggle');
   const THEME_KEY = 'nav-theme';
 
@@ -170,8 +166,9 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     if (themeToggle) {
-      themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
-      themeToggle.setAttribute('title', theme === 'dark' ? '切换亮色模式' : '切换深色模式');
+      const label = theme === 'dark' ? '切换到亮色模式' : '切换到深色模式';
+      themeToggle.setAttribute('aria-label', label);
+      themeToggle.setAttribute('title', label);
     }
   }
 
@@ -183,11 +180,9 @@
   }
 
   function initTheme() {
-    const saved = localStorage.getItem(THEME_KEY);
-    const theme = saved || getSystemTheme();
-    applyTheme(theme);
+    applyTheme(localStorage.getItem(THEME_KEY) || getSystemTheme());
 
-    // Listen for system theme changes (only when no manual preference saved)
+    // 未手动选择过时，跟随系统切换
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
       if (!localStorage.getItem(THEME_KEY)) {
         applyTheme(e.matches ? 'dark' : 'light');
@@ -199,15 +194,10 @@
     themeToggle.addEventListener('click', toggleTheme);
   }
 
-  // ========== Init ==========
-  searchInput.addEventListener('input', debouncedSearch);
-  document.addEventListener('keydown', onKeyDown);
-
-  // ========== Modal ==========
+  // ========== 弹窗 ==========
   function openModal(title, markdown) {
     if (!modalOverlay || !modalBody || !modalTitle) return;
     modalTitle.textContent = title;
-    // Use marked.js to render markdown; fallback to plain text if not loaded
     if (typeof marked !== 'undefined' && marked.parse) {
       modalBody.innerHTML = marked.parse(markdown);
     } else {
@@ -223,7 +213,6 @@
     document.body.style.overflow = '';
   }
 
-  // Modal close: button, backdrop click, Escape
   if (modalClose) {
     modalClose.addEventListener('click', closeModal);
   }
@@ -233,9 +222,9 @@
     });
   }
 
-  // ========== Event delegation: extra button clicks ==========
+  // ========== 卡片内按钮（事件委托） ==========
   container.addEventListener('click', (e) => {
-    const btn = e.target.closest('.card-extra-btn');
+    const btn = e.target.closest('.card-extra');
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
@@ -244,18 +233,20 @@
     const link = allLinks[idx];
     if (!link || !link.extraButton) return;
 
-    // If the button has markdown content, open modal
     if (link.extraButton.content) {
-      openModal(link.extraButton.label, link.extraButton.content);
+      openModal(stripDecoration(link.extraButton.label), link.extraButton.content);
       return;
     }
 
-    // Otherwise navigate to URL
     const url = link.extraButton.url;
     if (url && url !== '#') {
       window.open(url, '_blank', 'noopener,noreferrer');
     }
   });
+
+  // ========== 初始化 ==========
+  searchInput.addEventListener('input', debouncedSearch);
+  document.addEventListener('keydown', onKeyDown);
 
   updateShortcutHint();
   initTheme();
